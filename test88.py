@@ -1,5 +1,5 @@
 """Run with Python 3.9+ from the project directory, with port 8080 free."""
-import json, subprocess, time, tempfile, os
+import sqlite3, json, subprocess, time, tempfile, os
 from pathlib import Path
 from urllib.request import build_opener, ProxyHandler, Request
 from urllib.error import HTTPError, URLError
@@ -63,6 +63,12 @@ def run():
     assert len(http(hist,token=u))==7
     assert not http(hist,token=a)
     http('/works/calc',{'data':[15,25,35]},u);http('/works/history',token=u)
+    with sqlite3.connect(Path(tmp)/'data'/'rest.db') as db:
+        db.execute("CREATE TRIGGER stop88 BEFORE INSERT ON works "
+                   "BEGIN SELECT RAISE(ABORT, 'test write failure'); END")
+    http(path,x,u,500)
+    assert len(http(hist,token=u))==8
+    db.close()
     http('/auth/logout',{},u)
     http('/auth/profile',token=u,status=401)
     print('VARIANT 88: 20/20, PLAN: 3/3')
@@ -81,4 +87,3 @@ if __name__=='__main__':
             run()
         finally:
             proc.terminate();proc.wait()
-
