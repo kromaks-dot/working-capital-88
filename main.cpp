@@ -37,6 +37,7 @@ int main() {
     // ---- 5. Единый формат ошибок ----
     svr.set_error_handler([](const httplib::Request& req, httplib::Response& res) {
         JObj o;
+        if (!res.body.empty()) return;
         o.int_("status", res.status);
         o.str("error", "Request failed");
         o.str("path", req.path);
@@ -88,8 +89,9 @@ int main() {
     std::cout << "  Healthcheck: http://localhost:8080/health"  << std::endl;
     std::cout << "=============================================" << std::endl;
 
-    svr.listen("0.0.0.0", 8080);
+    svr.set_mount_point("/", "./frontend");
+    bool ok = svr.listen("127.0.0.1", 8080);
 
     sqlite3_close(db);
-    return 0;
+    return ok ? 0 : 1;
 }

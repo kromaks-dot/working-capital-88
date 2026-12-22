@@ -13,8 +13,7 @@
 // ────────────────────────────────────────────────────────────────────────────
 // ПОДКЛЮЧИТЕ СВОЙ ВАРИАНТ ЗДЕСЬ (замените одну строку).
 // ────────────────────────────────────────────────────────────────────────────
-#include "variant_roi.hpp"
-// #include "variant_mine.hpp"
+#include "variant_mine.hpp"
 
 namespace Individual {
     using namespace std;
@@ -39,11 +38,19 @@ namespace Individual {
             }
 
             auto out = TaskVariant::calculate(in);
+            if (req.has_param("plan")) {
+                JObj plan;
+                auto days = TaskVariant::reduction(out);
+                plan.str("reduce_days", days < 0 ? "impossible" :
+                         std::to_string(days));
+                res.set_content(plan.str(), "application/json");
+                return;
+            }
             string result = TaskVariant::to_json(out);
 
-            db_run("INSERT INTO works (user_id,datetime,input_json,result_json) "
+            if (!db_run("INSERT INTO works (user_id,datetime,input_json,result_json) "
                    "VALUES (?,?,?,?);",
-                   {to_string(uid), now_iso(), req.body, result});
+                   {to_string(uid), now_iso(), req.body, result})) { res.status = 500; return; }
             res.set_content(result, "application/json");
         });
 
@@ -55,7 +62,7 @@ namespace Individual {
 
             int limit = MAX_HISTORY_LIMIT;
             if (req.has_param("limit")) {
-                try { limit = min(stoi(req.get_param_value("limit")), limit); }
+                try { limit = std::max(1, min(stoi(req.get_param_value("limit")), limit)); }
                 catch (...) {}
             }
 

@@ -23,6 +23,7 @@ target_link_libraries(rest_server PRIVATE Threads::Threads)
 # Платформенные зависимости
 # ----------------------------------------------------------------------------
 if(WIN32)
+    target_compile_definitions(rest_server PRIVATE _WIN32_WINNT=0x0A00)
     # Windows: сокеты линкуются отдельно
     target_link_libraries(rest_server PRIVATE ws2_32)
 else()
